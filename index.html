@@ -3,13 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>혈당 수첩 · 가족 혈당 관리</title>
-<meta name="description" content="공복·식후 혈당을 쉽게 기록하고 표·그래프·보고서 미리보기로 한눈에 확인하는 혈당 수첩 (이 휴대폰에만 저장 · 로그인/서버 없음)">
+<title>혈당·혈압 수첩 · 가족 건강 관리</title>
+<meta name="description" content="공복·식후 혈당과 혈압(수축기·이완기·맥박)을 쉽게 기록하고 표·그래프·보고서 미리보기로 한눈에 확인하는 혈당·혈압 수첩 (이 휴대폰에만 저장 · 로그인/서버 없음)">
 <meta name="theme-color" content="#0E8F7E">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="apple-mobile-web-app-title" content="혈당 수첩">
+<meta name="apple-mobile-web-app-title" content="혈당·혈압 수첩">
 <meta name="format-detection" content="telephone=no">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" type="image/svg+xml" href="icon.svg">
@@ -412,6 +412,38 @@ main{padding:4px 16px 0}
 .report-cta-text b{display:block;font-size:16.5px;font-weight:800}
 .report-cta-text span{display:block;margin-top:3px;font-size:14px;color:var(--muted);font-weight:600;line-height:1.5}
 .rp-overlay{position:fixed;inset:0;z-index:130;background:#EEF3F2;overflow-y:auto;-webkit-overflow-scrolling:touch}
+
+/* ---------- 혈당 / 혈압 전환 토글 ---------- */
+.mode-toggle{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#E1EAE8;border:1px solid #D2DEDA;border-radius:20px;padding:6px;margin-bottom:14px}
+.mode-btn{display:flex;align-items:center;justify-content:center;gap:7px;min-height:62px;padding:0 8px;border:none;border-radius:15px;background:transparent;color:#3C4F4A;font-size:21px;font-weight:900;letter-spacing:-.01em;transition:background .12s, color .12s}
+.mode-btn .mode-emoji{font-size:23px;line-height:1}
+.mode-btn.active{background:var(--primary);color:#fff;box-shadow:0 4px 12px rgba(14,143,126,.28)}
+.mode-btn:not(.active):active{background:#D5E1DE}
+
+/* ---------- 혈압 ---------- */
+.bp-hint{margin-top:8px;font-size:13.5px;color:var(--muted);font-weight:600;text-align:center}
+.value-input-wrap.bp input{font-size:29px !important;height:72px;padding-right:58px !important}
+.value-input-wrap.bp .unit{right:9px;font-size:12.5px}
+.value-input-wrap.bp input::placeholder{font-size:24px}
+.mini-right b.bp-num{font-size:21px}
+.badge.caution{background:#FEF1DD;color:#B45309}
+.status-caution{color:#D97706}
+.detail-pulse{font-size:14.5px;font-weight:800;color:#41534F;align-self:center}
+.bp-line{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;opacity:.92}
+.bp-line-sys{stroke:#0E8F7E}
+.bp-line-dia{stroke:#3E6FD9}
+.bp-ref{stroke-width:1.5;stroke-dasharray:5 5}
+.bp-ref.bp-ref-high{stroke:#D92D20;opacity:.6}
+.bp-ref.bp-ref-warn{stroke:#D97706;opacity:.6}
+.bp-ref.bp-ref-low{stroke:#1D5FD6;opacity:.6}
+.bp-ref-label{font-size:11.5px;font-weight:800}
+.bp-ref-label.bp-ref-high{fill:#B42318}
+.bp-ref-label.bp-ref-warn{fill:#B45309}
+.bp-ref-label.bp-ref-low{fill:#1D5FD6}
+.bp-stem{stroke-width:1.5;opacity:.28}
+.bp-th-grid .field-row{margin-top:10px}
+.bp-th-grid .input-unit input{padding-right:56px !important;font-size:17px;min-height:46px}
+.bp-th-grid .input-unit span{font-size:12px;right:8px}
 </style>
 </head>
 <body>
@@ -426,8 +458,8 @@ main{padding:4px 16px 0}
         </svg>
       </div>
       <div class="brand-text">
-        <h1>혈당 수첩</h1>
-        <p id="brandSub">우리 가족 혈당 관리</p>
+        <h1>혈당·혈압 수첩</h1>
+        <p id="brandSub">우리 가족 혈당·혈압 관리</p>
       </div>
     </div>
     <span class="local-pill" id="buildPill" title="이 휴대폰에만 저장돼요 · 별도 로그인/서버 없음">이 휴대폰에 저장</span>
@@ -441,6 +473,12 @@ main{padding:4px 16px 0}
   <main>
     <!-- ============ 기록 탭 ============ -->
     <section class="tab-panel active" id="panel-entry" data-panel="entry" aria-label="기록">
+      <!-- 혈당 / 혈압 전환 토글 (기록 탭) -->
+      <div class="mode-toggle" id="entryModeToggle" role="tablist" aria-label="혈당·혈압 화면 선택">
+        <button type="button" class="mode-btn active" role="tab" aria-selected="true" data-action="set-mode" data-mode="sugar"><span class="mode-emoji" aria-hidden="true">🩸</span><span>혈당</span></button>
+        <button type="button" class="mode-btn" role="tab" aria-selected="false" data-action="set-mode" data-mode="bp"><span class="mode-emoji" aria-hidden="true">💓</span><span>혈압</span></button>
+      </div>
+      <div id="entrySugarPane">
       <div class="card entry-card" id="entryCard">
         <div class="entry-for">
           <span class="avatar" id="entryForAvatar" aria-hidden="true">🙂</span>
@@ -489,6 +527,61 @@ main{padding:4px 16px 0}
         </div>
         <div id="recentList"></div>
       </div>
+      </div><!-- /entrySugarPane -->
+
+      <!-- ============ 혈압 입력 ============ -->
+      <div id="entryBpPane" hidden>
+        <div class="card entry-card" id="bpEntryCard">
+          <div class="entry-for">
+            <span class="avatar" id="bpEntryForAvatar" aria-hidden="true">🙂</span>
+            <div>
+              <h2 class="card-title" id="bpEntryForTitle">혈압 기록</h2>
+              <p class="card-sub" id="bpEntryForSub">오늘의 혈압을 기록해 보세요</p>
+            </div>
+          </div>
+          <form id="bpEntryForm" novalidate autocomplete="off">
+            <div class="field-row">
+              <label class="field"><span>날짜</span><input type="date" id="bpDate" required></label>
+              <label class="field"><span>시간</span><input type="time" id="bpTime" required></label>
+            </div>
+            <div class="field-row">
+              <label class="field"><span>수축기 <em>(위)</em></span>
+                <div class="value-input-wrap bp">
+                  <input type="text" id="bpSys" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="120" aria-describedby="bpError">
+                  <span class="unit">mmHg</span>
+                </div>
+              </label>
+              <label class="field"><span>이완기 <em>(아래)</em></span>
+                <div class="value-input-wrap bp">
+                  <input type="text" id="bpDia" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="80" aria-describedby="bpError">
+                  <span class="unit">mmHg</span>
+                </div>
+              </label>
+            </div>
+            <p class="bp-hint">수축기(위)가 큰 숫자, 이완기(아래)가 작은 숫자예요. 예: 120 / 80</p>
+            <label class="field"><span>맥박 <em>(선택 · bpm)</em></span>
+              <div class="value-input-wrap pulse">
+                <input type="text" id="bpPulse" inputmode="numeric" pattern="[0-9]*" maxlength="3" placeholder="예: 72" aria-describedby="bpError">
+                <span class="unit">bpm</span>
+              </div>
+            </label>
+            <label class="field"><span>메모 <em>(선택)</em></span>
+              <input type="text" id="bpMemo" maxlength="80" placeholder="예: 아침 기상 후, 약 복용 후">
+            </label>
+            <p class="form-error" id="bpError" role="alert" hidden></p>
+            <button type="submit" class="btn primary block big" id="bpSubmit">혈압 저장하기</button>
+          </form>
+          <p class="color-guide" id="bpColorGuide">🟢 정상 · 🟠 주의 · 🔴 높음 · 🔵 저혈압</p>
+        </div>
+
+        <div class="card" id="bpRecentCard">
+          <div class="card-head">
+            <h3 class="card-title">최근 혈압 기록</h3>
+            <button type="button" class="link-btn" data-action="goto-tab" data-tab="history" data-mode="bp">전체 내역 →</button>
+          </div>
+          <div id="bpRecentList"></div>
+        </div>
+      </div><!-- /entryBpPane -->
     </section>
 
     <!-- ============ 내역·그래프 탭 ============ -->
@@ -543,6 +636,16 @@ main{padding:4px 16px 0}
     high: { label: '높음', color: '#D92D20' },
     low: { label: '저혈당', color: '#1D5FD6' }
   };
+  /* 혈압 기본 기준 (대한고혈압학회 기준 · 설정에서 변경 가능) */
+  var DEFAULT_BP_SETTINGS = { sysLow: 90, diaLow: 60, sysNormalMax: 119, diaNormalMax: 79, sysHigh: 140, diaHigh: 90 };
+  var BP_STATUS_META = {
+    normal: { label: '정상', color: '#0B8A63' },
+    caution: { label: '주의', color: '#D97706' },
+    high: { label: '높음', color: '#D92D20' },
+    low: { label: '저혈압', color: '#1D5FD6' }
+  };
+  var BP_SYS_COLOR = '#0E8F7E';
+  var BP_DIA_COLOR = '#3E6FD9';
   var PALETTE = ['#0E8F7E', '#D9568C', '#3E6FD9', '#C77A1A', '#7A5BD6', '#2E9E5B', '#B45309', '#0E7C9E'];
   var EMOJI_CHOICES = ['😊', '👩', '👨', '👵', '👴', '🧑', '👧', '👦', '🙋‍♀️', '🌷'];
   var WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -628,8 +731,10 @@ main{padding:4px 16px 0}
   function defaultUi() {
     return {
       tab: 'entry',
+      mode: 'sugar', /* 'sugar' | 'bp' — 마지막으로 보던 화면 */
       range: { preset: '14', start: null, end: null },
       selectedPoint: null,
+      selectedBpPoint: null,
       newEmoji: null,
       newColor: null
     };
@@ -643,7 +748,9 @@ main{padding:4px 16px 0}
         profiles: [createTestProfile()],
         activeProfileId: 'p_test',
         records: [],
+        bpRecords: [],
         settings: Object.assign({}, DEFAULT_SETTINGS),
+        bpThresholds: Object.assign({}, DEFAULT_BP_SETTINGS),
         ui: defaultUi()
       };
     }
@@ -651,7 +758,9 @@ main{padding:4px 16px 0}
       profiles: createDefaultProfiles(),
       activeProfileId: null,
       records: [],
+      bpRecords: [],
       settings: Object.assign({}, DEFAULT_SETTINGS),
+      bpThresholds: Object.assign({}, DEFAULT_BP_SETTINGS),
       ui: defaultUi()
     };
   }
@@ -671,6 +780,24 @@ main{padding:4px 16px 0}
     });
     return settings;
   }
+  function normalizeBpSettings(raw) {
+    var settings = Object.assign({}, DEFAULT_BP_SETTINGS, (raw && typeof raw === 'object') ? raw : {});
+    Object.keys(DEFAULT_BP_SETTINGS).forEach(function (k) {
+      var v = Number(settings[k]);
+      settings[k] = (isFinite(v) && v > 0) ? Math.round(v) : DEFAULT_BP_SETTINGS[k];
+    });
+    return settings;
+  }
+  function normalizeBpRecord(r) {
+    var pulseRaw = (r.pulse === null || r.pulse === undefined || r.pulse === '') ? null : Number(r.pulse);
+    var pulse = (pulseRaw === null) ? null : ((isFinite(pulseRaw) && pulseRaw > 0) ? Math.round(pulseRaw) : null);
+    return {
+      id: String(r.id), profileId: String(r.profileId), date: String(r.date), time: String(r.time),
+      sys: Number(r.sys) || 0, dia: Number(r.dia) || 0, pulse: pulse,
+      memo: r.memo ? String(r.memo).slice(0, 120) : '', sample: !!r.sample,
+      createdAt: r.createdAt || recordTs(r), updatedAt: r.updatedAt || r.createdAt || recordTs(r)
+    };
+  }
   function normalizeProfile(p) {
     return {
       id: String(p.id), name: String(p.name).slice(0, 20), emoji: p.emoji || '😊',
@@ -680,12 +807,18 @@ main{padding:4px 16px 0}
   function normalizeLoaded(d) {
     if (!d || typeof d !== 'object') return null;
     var settings = normalizeSettings(d.settings);
+    var bpThresholds = normalizeBpSettings(d.bpThresholds);
+    var ui = defaultUi();
+    if (d.mode === 'bp') ui.mode = 'bp'; /* 마지막으로 보던 화면 기억 (v3 저장값에는 없음 → 혈당) */
     if (IS_TEST) {
       /* 테스트 빌드는 항상 test 프로필 하나만 사용 */
       var testRecs = Array.isArray(d.records) ? d.records.filter(function (r) {
         return r && r.id && r.date && r.time && String(r.profileId) === 'p_test' && typeof r.value !== 'undefined';
       }).map(normalizeRecord) : [];
-      return { profiles: [createTestProfile()], activeProfileId: 'p_test', records: testRecs, settings: settings, ui: defaultUi() };
+      var testBpRecs = Array.isArray(d.bpRecords) ? d.bpRecords.filter(function (r) {
+        return r && r.id && r.date && r.time && String(r.profileId) === 'p_test' && typeof r.sys !== 'undefined' && typeof r.dia !== 'undefined';
+      }).map(normalizeBpRecord) : [];
+      return { profiles: [createTestProfile()], activeProfileId: 'p_test', records: testRecs, bpRecords: testBpRecs, settings: settings, bpThresholds: bpThresholds, ui: ui };
     }
     var profiles = [];
     var seenIds = {};
@@ -702,11 +835,15 @@ main{padding:4px 16px 0}
     var records = Array.isArray(d.records) ? d.records.filter(function (r) {
       return r && r.id && r.date && r.time && r.profileId && ids[String(r.profileId)] && typeof r.value !== 'undefined';
     }).map(normalizeRecord) : [];
+    /* v3 저장값에는 bpRecords / bpThresholds / mode가 없다 → 빈 목록·기본 기준·혈당 화면으로 안전하게 이어받는다 */
+    var bpRecords = Array.isArray(d.bpRecords) ? d.bpRecords.filter(function (r) {
+      return r && r.id && r.date && r.time && r.profileId && ids[String(r.profileId)] && typeof r.sys !== 'undefined' && typeof r.dia !== 'undefined';
+    }).map(normalizeBpRecord) : [];
     if (!profiles.some(function (p) { return p.isAdmin; })) profiles[0].isAdmin = true;
     var rawActive = (d.activeProfileId != null && d.activeProfileId !== '') ? d.activeProfileId : (d.selectedProfileId != null ? d.selectedProfileId : '');
     var activeId = String(rawActive || '');
     if (!ids[activeId]) activeId = null; /* 아직 프로필을 고르지 않음 → 첫 화면 '누구신가요?' */
-    return { profiles: profiles, activeProfileId: activeId, records: records, settings: settings, ui: defaultUi() };
+    return { profiles: profiles, activeProfileId: activeId, records: records, bpRecords: bpRecords, settings: settings, bpThresholds: bpThresholds, ui: ui };
   }
   function loadState() {
     try {
@@ -722,7 +859,9 @@ main{padding:4px 16px 0}
     try {
       window.localStorage.setItem(STORAGE_KEY, JSON.stringify({
         profiles: state.profiles, activeProfileId: state.activeProfileId, selectedProfileId: state.activeProfileId,
-        records: state.records, settings: state.settings
+        records: state.records, bpRecords: state.bpRecords,
+        settings: state.settings, bpThresholds: state.bpThresholds,
+        mode: state.ui.mode
       }));
     } catch (e) { /* 무시 */ }
   }
@@ -754,6 +893,23 @@ main{padding:4px 16px 0}
   function statusColor(st) { return STATUS_META[st].color; }
 
   /* ============================================================
+     혈압 상태 판정 (핵심 로직 · 설정에서 기준 변경 가능)
+     - 높음: 수축기 >= sysHigh(140) 또는 이완기 >= diaHigh(90)  ← 안전을 위해 최우선
+     - 저혈압: 수축기 < sysLow(90) 또는 이완기 < diaLow(60)
+     - 주의(전단계): 정상 상한 초과 (수축기 > 119 또는 이완기 > 79)
+     - 정상: 수축기 90~119 이고 이완기 60~79
+     예) 150/55처럼 수축기는 높고 이완기는 낮으면 '높음'으로 판정한다.
+     ============================================================ */
+  function getBpStatus(rec) {
+    var t = state.bpThresholds;
+    var sys = Number(rec.sys), dia = Number(rec.dia);
+    if (sys >= t.sysHigh || dia >= t.diaHigh) return 'high';
+    if (sys < t.sysLow || dia < t.diaLow) return 'low';
+    if (sys > t.sysNormalMax || dia > t.diaNormalMax) return 'caution';
+    return 'normal';
+  }
+
+  /* ============================================================
      기간 필터
      ============================================================ */
   function resolveRange() {
@@ -779,8 +935,19 @@ main{padding:4px 16px 0}
     });
     return list.sort(recordAsc);
   }
+  function filterBpRecords(profileId) {
+    var res = resolveRange();
+    var list = state.bpRecords.filter(function (r) {
+      if (profileId && r.profileId !== profileId) return false;
+      if (res.start && r.date < res.start) return false;
+      if (res.end && r.date > res.end) return false;
+      return true;
+    });
+    return list.sort(recordAsc);
+  }
   function earliestRecordDate() {
-    var dates = state.records.map(function (r) { return r.date; }).sort();
+    var dates = state.records.map(function (r) { return r.date; })
+      .concat(state.bpRecords.map(function (r) { return r.date; })).sort();
     return dates.length ? dates[0] : null;
   }
 
@@ -878,17 +1045,61 @@ main{padding:4px 16px 0}
     if (!isFinite(v) || v < 20 || v > 600) return '혈당 수치는 20~600 사이로 입력해 주세요.';
     return null;
   }
+  function validateBpFields(f) {
+    if (!f.date) return '날짜를 선택해 주세요.';
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(f.date)) return '날짜 형식이 올바르지 않아요.';
+    if (!f.time) return '시간을 입력해 주세요.';
+    if (!/^\d{2}:\d{2}$/.test(f.time)) return '시간 형식이 올바르지 않아요.';
+    var sysRaw = String(f.sysRaw == null ? '' : f.sysRaw).trim().replace(/,/g, '').replace(/\s/g, '');
+    var diaRaw = String(f.diaRaw == null ? '' : f.diaRaw).trim().replace(/,/g, '').replace(/\s/g, '');
+    var pulseRaw = String(f.pulseRaw == null ? '' : f.pulseRaw).trim().replace(/,/g, '').replace(/\s/g, '');
+    if (!sysRaw) return '수축기(위) 혈압을 입력해 주세요.';
+    if (!/^\d+$/.test(sysRaw)) return '혈압은 숫자로만 입력해 주세요.';
+    if (!diaRaw) return '이완기(아래) 혈압을 입력해 주세요.';
+    if (!/^\d+$/.test(diaRaw)) return '혈압은 숫자로만 입력해 주세요.';
+    var sys = Number(sysRaw), dia = Number(diaRaw);
+    if (!isFinite(sys) || sys < 40 || sys > 300) return '수축기(위) 혈압은 40~300 사이로 입력해 주세요.';
+    if (!isFinite(dia) || dia < 25 || dia > 200) return '이완기(아래) 혈압은 25~200 사이로 입력해 주세요.';
+    if (dia >= sys) return '이완기(아래) 혈압은 수축기(위) 혈압보다 낮아야 해요.';
+    if (pulseRaw) {
+      if (!/^\d+$/.test(pulseRaw)) return '맥박은 숫자로만 입력해 주세요.';
+      var pulse = Number(pulseRaw);
+      if (!isFinite(pulse) || pulse < 30 || pulse > 220) return '맥박은 30~220 사이로 입력해 주세요. (모르면 비워 두세요)';
+    }
+    return null;
+  }
 
   /* ============================================================
      공통 렌더 조각
      ============================================================ */
-  function emptyStateHTML(title, sub, btnTab, btnText) {
+  function emptyStateHTML(title, sub, btnTab, btnText, btnEmoji, btnMode) {
     return '<div class="empty">' +
-      '<div class="empty-emoji" aria-hidden="true">🩸</div>' +
+      '<div class="empty-emoji" aria-hidden="true">' + (btnEmoji || '🩸') + '</div>' +
       '<p class="empty-title">' + esc(title) + '</p>' +
       '<p class="empty-sub">' + esc(sub) + '</p>' +
-      (btnTab ? '<button type="button" class="btn primary" data-action="goto-tab" data-tab="' + btnTab + '">' + esc(btnText || '기록 남기기') + '</button>' : '') +
+      (btnTab ? '<button type="button" class="btn primary" data-action="goto-tab" data-tab="' + btnTab + '"' + (btnMode ? ' data-mode="' + btnMode + '"' : '') + '>' + esc(btnText || '기록 남기기') + '</button>' : '') +
       '</div>';
+  }
+
+  /* 혈당 / 혈압 전환 토글 (기록·내역·그래프 두 탭 상단에 같은 모양으로 표시) */
+  function modeToggleHTML() {
+    var m = state.ui.mode;
+    return '<div class="mode-toggle" role="tablist" aria-label="혈당·혈압 화면 선택">' +
+      '<button type="button" class="mode-btn' + (m !== 'bp' ? ' active' : '') + '" role="tab" aria-selected="' + (m !== 'bp') + '" data-action="set-mode" data-mode="sugar"><span class="mode-emoji" aria-hidden="true">🩸</span><span>혈당</span></button>' +
+      '<button type="button" class="mode-btn' + (m === 'bp' ? ' active' : '') + '" role="tab" aria-selected="' + (m === 'bp') + '" data-action="set-mode" data-mode="bp"><span class="mode-emoji" aria-hidden="true">💓</span><span>혈압</span></button>' +
+      '</div>';
+  }
+  function syncModeToggle() {
+    var btns = document.querySelectorAll('#panel-entry .mode-btn');
+    for (var i = 0; i < btns.length; i++) {
+      var on = btns[i].getAttribute('data-mode') === state.ui.mode;
+      btns[i].classList.toggle('active', on);
+      btns[i].setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    var sp = document.getElementById('entrySugarPane');
+    var bp = document.getElementById('entryBpPane');
+    if (sp) sp.hidden = state.ui.mode === 'bp';
+    if (bp) bp.hidden = state.ui.mode !== 'bp';
   }
 
   function rangeBarHTML() {
@@ -967,7 +1178,7 @@ main{padding:4px 16px 0}
     root.innerHTML = '<div class="picker-screen" role="dialog" aria-modal="true" aria-label="프로필 선택">' +
       (canCancel ? '<button type="button" class="picker-close" data-action="close-picker" aria-label="닫기">✕</button>' : '') +
       '<div class="picker-inner">' +
-      '<p class="picker-kicker">🩸 혈당 수첩</p>' +
+      '<p class="picker-kicker">🩸💓 혈당·혈압 수첩</p>' +
       '<h2 class="picker-title">누구신가요?</h2>' +
       '<p class="picker-sub">' + (canCancel ? '기록할 분을 다시 골라 주세요' : '오늘 기록할 분을 눌러 주세요') + '</p>' +
       '<div class="picker-cards">' +
@@ -1006,13 +1217,13 @@ main{padding:4px 16px 0}
       '<li>크롬(Chrome)에서 이 페이지를 열어요</li>' +
       '<li>오른쪽 위 <b>⋮</b> (점 세 개)를 눌러요</li>' +
       '<li><b>앱 설치</b> 또는 <b>홈 화면에 추가</b>를 눌러요</li>' +
-      '<li>홈 화면에 생긴 <b>혈당 수첩</b> 아이콘을 누르면 돼요</li>' +
+      '<li>홈 화면에 생긴 <b>혈당·혈압 수첩</b> 아이콘을 누르면 돼요</li>' +
       '</ol>';
   }
   function installGuideCardHTML() {
     return '<div class="card install-card">' +
       '<h3 class="card-title">📲 폰 홈 화면에 앱처럼 설치하기</h3>' +
-      '<p class="card-sub">공유받은 링크를 여신 분은 아래 순서대로 하면 홈 화면에 <b>혈당 수첩</b> 아이콘이 생겨요.</p>' +
+      '<p class="card-sub">공유받은 링크를 여신 분은 아래 순서대로 하면 홈 화면에 <b>혈당·혈압 수첩</b> 아이콘이 생겨요.</p>' +
       '<div class="install-os primary"><span class="os-emoji" aria-hidden="true">🤖</span><div class="os-body"><span class="os-title">안드로이드 · 크롬(Chrome)</span>' + androidStepsHTML() +
       '<p class="os-extra">💡 카카오톡에서 링크를 여셨다면 오른쪽 위 <b>⋯</b> → <b>다른 앱으로 열기 → Chrome</b>을 먼저 눌러 주세요.</p></div></div>' +
       '<div class="install-os ios"><span class="os-emoji" aria-hidden="true">📱</span><div class="os-body"><span class="os-title">아이폰 · Safari</span><ol><li>Safari에서 열기</li><li>하단 <b>공유</b>(⬆️) → <b>홈 화면에 추가</b></li></ol></div></div>' +
@@ -1022,7 +1233,7 @@ main{padding:4px 16px 0}
   }
   function openInstallGuideModal() {
     var html = '<div class="modal-head"><h2 class="modal-title">📲 폰 홈 화면에 추가하기</h2><button type="button" class="icon-x" data-modal-close aria-label="닫기">✕</button></div>' +
-      '<div class="install-hero"><span class="ih-icon" aria-hidden="true">🩸</span><span><b>혈당 수첩을 앱처럼 써 보세요</b><span>홈 화면에 추가하면 아이콘만 눌러 바로 열려요.</span></span></div>' +
+      '<div class="install-hero"><span class="ih-icon" aria-hidden="true">🩸</span><span><b>혈당·혈압 수첩을 앱처럼 써 보세요</b><span>홈 화면에 추가하면 아이콘만 눌러 바로 열려요.</span></span></div>' +
       '<div class="install-os primary"><span class="os-emoji" aria-hidden="true">🤖</span><div class="os-body"><span class="os-title">안드로이드 · 크롬(Chrome)</span>' + androidStepsHTML() +
       '<p class="os-extra">💡 카카오톡에서 링크를 여셨다면 오른쪽 위 <b>⋯</b> → <b>다른 앱으로 열기 → Chrome</b>을 먼저 눌러 주세요.</p></div></div>' +
       '<div class="install-os ios"><span class="os-emoji" aria-hidden="true">📱</span><div class="os-body"><span class="os-title">아이폰 · Safari</span><ol><li>Safari에서 열기</li><li>하단 <b>공유</b>(⬆️) → <b>홈 화면에 추가</b></li></ol></div></div>' +
@@ -1077,6 +1288,18 @@ main{padding:4px 16px 0}
       '</div>';
   }
 
+  function bpMiniRowHTML(r) {
+    var st = getBpStatus(r);
+    return '<div class="mini-row">' +
+      '<div class="mini-left">' +
+      '<span class="mini-when">' + fmtDateShort(r.date) + ' (' + weekday(r.date) + ') ' + r.time + '</span>' +
+      (r.pulse != null ? '<span class="type-tag">맥박 ' + r.pulse + '</span>' : '') +
+      (r.sample ? '<span class="sample-tag">샘플</span>' : '') +
+      '</div>' +
+      '<div class="mini-right"><b class="bp-num status-' + st + '">' + r.sys + '/' + r.dia + '</b><small>mmHg</small><span class="badge ' + st + '">' + BP_STATUS_META[st].label + '</span></div>' +
+      '</div>';
+  }
+
   function renderEntryExtras() {
     var p = activeProfile();
     if (!p) return;
@@ -1097,6 +1320,22 @@ main{padding:4px 16px 0}
     document.getElementById('recentList').innerHTML = latest.length
       ? latest.map(miniRowHTML).join('')
       : '<div class="mini-empty">아직 기록이 없어요. 위에서 첫 기록을 남겨보세요 🙌</div>';
+
+    /* 혈압 입력 화면 */
+    var bpAv = document.getElementById('bpEntryForAvatar');
+    if (bpAv) {
+      bpAv.textContent = p.emoji;
+      bpAv.style.background = hexToRgba(p.color, 0.16);
+      bpAv.style.borderColor = hexToRgba(p.color, 0.35);
+      document.getElementById('bpEntryForTitle').textContent = p.name + '님의 혈압 기록';
+      document.getElementById('bpEntryForSub').textContent = '측정한 혈압과 맥박을 입력하면 바로 저장돼요';
+      document.getElementById('bpColorGuide').textContent = '🟢 정상 · 🟠 주의 · 🔴 높음 · 🔵 저혈압';
+      var bpRecs = state.bpRecords.filter(function (r) { return r.profileId === p.id; }).sort(recordAsc);
+      var bpLatest = bpRecs.slice(-3).reverse();
+      document.getElementById('bpRecentList').innerHTML = bpLatest.length
+        ? bpLatest.map(bpMiniRowHTML).join('')
+        : '<div class="mini-empty">아직 혈압 기록이 없어요. 위에서 첫 혈압을 남겨보세요 🙌</div>';
+    }
   }
 
   function saveEntry() {
@@ -1131,6 +1370,44 @@ main{padding:4px 16px 0}
     document.getElementById('entryMemo').value = '';
     renderEntryExtras();
     try { document.getElementById('entryValue').focus(); } catch (e) {}
+  }
+
+  function saveBpEntry() {
+    if (!activeProfile()) return;
+    var errEl = document.getElementById('bpError');
+    if (errEl) errEl.hidden = true;
+    var date = document.getElementById('bpDate').value;
+    var time = document.getElementById('bpTime').value;
+    var sysRaw = document.getElementById('bpSys').value;
+    var diaRaw = document.getElementById('bpDia').value;
+    var pulseRaw = document.getElementById('bpPulse').value;
+    var err = validateBpFields({ date: date, time: time, sysRaw: sysRaw, diaRaw: diaRaw, pulseRaw: pulseRaw });
+    if (err) {
+      showFormError(errEl, err);
+      if (!String(sysRaw||'').trim()) { try { document.getElementById('bpSys').focus(); } catch (e0) {} }
+      return;
+    }
+    var sys = Number(String(sysRaw).trim().replace(/,/g, '').replace(/\s/g, ''));
+    var dia = Number(String(diaRaw).trim().replace(/,/g, '').replace(/\s/g, ''));
+    var pClean = String(pulseRaw == null ? '' : pulseRaw).trim().replace(/,/g, '').replace(/\s/g, '');
+    var pulse = pClean ? Number(pClean) : null;
+    var memo = document.getElementById('bpMemo').value.trim().slice(0, 80);
+    var rec = {
+      id: uid('b'), profileId: state.activeProfileId, date: date, time: time,
+      sys: sys, dia: dia, pulse: pulse, memo: memo, sample: false, createdAt: Date.now(), updatedAt: Date.now()
+    };
+    state.bpRecords.push(rec);
+    state.ui.selectedBpPoint = null;
+    saveState();
+    var p = activeProfile();
+    var st = getBpStatus(rec);
+    toast(p.name + '님 혈압 ' + sys + '/' + dia + ' mmHg · ' + BP_STATUS_META[st].label + ' 저장 완료');
+    document.getElementById('bpSys').value = '';
+    document.getElementById('bpDia').value = '';
+    document.getElementById('bpPulse').value = '';
+    document.getElementById('bpMemo').value = '';
+    renderEntryExtras();
+    try { document.getElementById('bpSys').focus(); } catch (e) {}
   }
 
   /* ============================================================
@@ -1339,13 +1616,218 @@ main{padding:4px 16px 0}
       '</div>';
   }
 
+  /* ============================================================
+     혈압 내역·그래프
+     ============================================================ */
+  function bpStatsHTML(recs) {
+    var n = recs.length;
+    var sumSys = 0, sumDia = 0, pulseSum = 0, pulseN = 0, normalN = 0, maxSysRec = null;
+    recs.forEach(function (r) {
+      sumSys += r.sys; sumDia += r.dia;
+      if (r.pulse != null && isFinite(r.pulse)) { pulseSum += r.pulse; pulseN++; }
+      if (!maxSysRec || r.sys > maxSysRec.sys) maxSysRec = r;
+      if (getBpStatus(r) === 'normal') normalN++;
+    });
+    var avgSys = n ? Math.round(sumSys / n) : null;
+    var avgDia = n ? Math.round(sumDia / n) : null;
+    var avgPulse = pulseN ? Math.round(pulseSum / pulseN) : null;
+    var normPct = n ? Math.round(normalN / n * 100) : null;
+    var maxCls = maxSysRec ? 'status-' + getBpStatus(maxSysRec) : '';
+    var res = resolveRange();
+    return '<div class="stats-head">' +
+      '<span class="stats-range">' + esc(activeProfile().name) + ' · ' + esc(res.label) + '</span>' +
+      '<span class="stats-count">' + (n ? '총 ' + n + '건 · 맥박 ' + pulseN + '건' : '기록 없음') + '</span>' +
+      '</div>' +
+      '<div class="stats-grid">' +
+      '<div class="stat"><span class="stat-label">평균 혈압</span><span class="stat-value">' + (n ? avgSys + '/' + avgDia + '<small>mmHg</small>' : '—') + '</span></div>' +
+      '<div class="stat"><span class="stat-label">평균 맥박</span><span class="stat-value">' + (avgPulse != null ? avgPulse + '<small>bpm</small>' : '—') + '</span></div>' +
+      '<div class="stat"><span class="stat-label">최고 수축기</span><span class="stat-value' + (maxCls ? ' ' + maxCls : '') + '">' + (n ? maxSysRec.sys + '<small>mmHg</small>' : '—') + '</span></div>' +
+      '<div class="stat"><span class="stat-label">정상 비율</span><span class="stat-value">' + (n ? normPct + '<small>%</small>' : '—') + '</span></div>' +
+      '</div>';
+  }
+
+  function bpRecordDetailHTML(r) {
+    if (!r) return '';
+    var st = getBpStatus(r);
+    return '<div class="detail-main">' +
+      '<span class="detail-when">' + fmtDateShort(r.date) + ' (' + weekday(r.date) + ') ' + r.time + '</span>' +
+      (r.sample ? '<span class="sample-tag">샘플</span>' : '') +
+      '<button type="button" class="link-btn tiny-link" data-action="edit-bp-record" data-id="' + r.id + '">수정</button>' +
+      '</div>' +
+      '<div class="detail-value"><b class="status-' + st + '">' + r.sys + '/' + r.dia + '</b><small>mmHg</small><span class="badge ' + st + '">' + BP_STATUS_META[st].label + '</span>' +
+      (r.pulse != null ? '<span class="detail-pulse">맥박 ' + r.pulse + ' bpm</span>' : '') + '</div>' +
+      (r.memo ? '<div class="detail-memo">메모 · ' + esc(r.memo) + '</div>' : '');
+  }
+
+  function makeBpScale(pts, W, H, padL, padR, padT, padB) {
+    var t = state.bpThresholds;
+    var vals = [t.sysLow, t.diaLow, t.sysNormalMax, t.diaNormalMax, t.sysHigh, t.diaHigh];
+    pts.forEach(function (p) { vals.push(p.sys, p.dia); });
+    var lo = Math.min.apply(null, vals);
+    var hi = Math.max.apply(null, vals);
+    var yMin = Math.max(0, Math.floor((lo - 15) / 10) * 10);
+    var yMax = Math.ceil((hi + 15) / 10) * 10;
+    if (yMax <= yMin) yMax = yMin + 20;
+    var minTs = pts[0].ts, maxTs = pts[pts.length - 1].ts;
+    var plotW = W - padL - padR;
+    var plotH = H - padT - padB;
+    var x = function (ts) { return maxTs === minTs ? padL + plotW / 2 : padL + ((ts - minTs) / (maxTs - minTs)) * plotW; };
+    var y = function (v) { return padT + (1 - (v - yMin) / (yMax - yMin)) * plotH; };
+    return { x: x, y: y, yMin: yMin, yMax: yMax, plotW: plotW, plotH: plotH, minTs: minTs, maxTs: maxTs };
+  }
+
+  function bpChartFrameSVG(pts, sc, W, H, padL, padR, padT, padB) {
+    var t = state.bpThresholds;
+    var yMin = sc.yMin, yMax = sc.yMax, plotW = sc.plotW, plotH = sc.plotH;
+    var s = '';
+    var gridStep = (yMax - yMin) > 200 ? 40 : 20;
+    for (var gv = Math.ceil(yMin / gridStep) * gridStep; gv <= yMax; gv += gridStep) {
+      var gy = sc.y(gv);
+      s += '<line x1="' + padL + '" y1="' + gy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + gy.toFixed(1) + '" class="grid-line"/>';
+      s += '<text x="' + (padL - 8) + '" y="' + (gy + 4).toFixed(1) + '" text-anchor="end" class="axis-text">' + gv + '</text>';
+    }
+    /* 점선 기준선 4개: 높음(sysHigh=140) · 주의(sysNormalMax+1=120) · 저혈압(sysLow=90) · 이완기 주의(diaNormalMax+1=80) */
+    var refs = [
+      { v: t.sysHigh, cls: 'bp-ref-high', label: '높음 ' + t.sysHigh },
+      { v: t.sysNormalMax + 1, cls: 'bp-ref-warn', label: '주의 ' + (t.sysNormalMax + 1) },
+      { v: t.sysLow, cls: 'bp-ref-low', label: '저혈압 ' + t.sysLow },
+      { v: t.diaNormalMax + 1, cls: 'bp-ref-warn', label: '이완기 주의 ' + (t.diaNormalMax + 1) }
+    ];
+    refs.forEach(function (r) {
+      if (r.v < yMin || r.v > yMax) return;
+      var ry = sc.y(r.v);
+      s += '<line x1="' + padL + '" y1="' + ry.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + ry.toFixed(1) + '" class="bp-ref ' + r.cls + '"/>';
+      s += '<text x="' + (W - padR - 2) + '" y="' + (ry - 4).toFixed(1) + '" text-anchor="end" class="bp-ref-label ' + r.cls + '">' + r.label + '</text>';
+    });
+    var dates = [];
+    pts.forEach(function (p) { if (dates.indexOf(p.r.date) === -1) dates.push(p.r.date); });
+    var step = Math.max(1, Math.ceil((dates.length * 40) / Math.max(1, plotW)));
+    dates.forEach(function (dStr, i) {
+      if (i % step !== 0 && i !== dates.length - 1) return;
+      var first = null;
+      for (var k = 0; k < pts.length; k++) { if (pts[k].r.date === dStr) { first = pts[k]; break; } }
+      if (!first) return;
+      var px = sc.x(first.ts);
+      s += '<line x1="' + px.toFixed(1) + '" y1="' + (padT + plotH) + '" x2="' + px.toFixed(1) + '" y2="' + (padT + plotH + 4) + '" class="tick-line"/>';
+      var lx = Math.min(Math.max(px, padL + 14), W - padR - 14);
+      s += '<text x="' + lx.toFixed(1) + '" y="' + (H - 12) + '" text-anchor="middle" class="axis-text">' + fmtDateShort(dStr) + '</text>';
+    });
+    return s;
+  }
+
+  function bpPointGroupSVG(px, pySys, pyDia, color, id, selected) {
+    var X = px.toFixed(1), YS = pySys.toFixed(1), YD = pyDia.toFixed(1);
+    var s = '<g class="pt-group' + (selected ? ' selected' : '') + '" data-id="' + id + '">';
+    s += '<line x1="' + X + '" y1="' + YS + '" x2="' + X + '" y2="' + YD + '" stroke="' + color + '" class="bp-stem"/>';
+    s += '<circle cx="' + X + '" cy="' + YS + '" r="13" class="pt-ring" stroke="' + color + '"/>';
+    s += '<circle cx="' + X + '" cy="' + YS + '" r="5.5" fill="' + color + '" stroke="#fff" stroke-width="2" class="pt-shape"/>';
+    s += '<circle cx="' + X + '" cy="' + YD + '" r="5.5" fill="' + color + '" stroke="#fff" stroke-width="2" class="pt-shape"/>';
+    s += '<circle cx="' + X + '" cy="' + YS + '" r="16" fill="transparent" class="pt-hit" data-action="select-bp-point" data-id="' + id + '"/>';
+    s += '<circle cx="' + X + '" cy="' + YD + '" r="16" fill="transparent" class="pt-hit" data-action="select-bp-point" data-id="' + id + '"/>';
+    s += '</g>';
+    return s;
+  }
+
+  function buildBpChart(recs, containerW, currentSelectedId) {
+    var pts = recs.map(function (r) { return { r: r, ts: recordTs(r), sys: r.sys, dia: r.dia, status: getBpStatus(r) }; })
+      .sort(function (a, b) { return (a.ts - b.ts) || ((a.r.createdAt || 0) - (b.r.createdAt || 0)); });
+    if (!pts.length) return { svg: '', selectedId: null, scrollable: false };
+    var selectedId = currentSelectedId;
+    var found = pts.some(function (p) { return p.r.id === selectedId; });
+    if (!selectedId || !found) selectedId = pts[pts.length - 1].r.id;
+    var spanDays = Math.max(0, (pts[pts.length - 1].ts - pts[0].ts) / 86400000);
+    var W = Math.max(containerW, Math.min(1500, Math.round((spanDays + 1) * 40)));
+    var H = 280, padL = 42, padR = 24, padT = 24, padB = 36;
+    var sc = makeBpScale(pts, W, H, padL, padR, padT, padB);
+    var s = '<svg class="chart-svg" xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="혈압 변화 그래프">';
+    s += bpChartFrameSVG(pts, sc, W, H, padL, padR, padT, padB);
+    if (pts.length > 1) {
+      var sysD = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + sc.x(p.ts).toFixed(1) + ',' + sc.y(p.sys).toFixed(1); }).join(' ');
+      var diaD = pts.map(function (p, i) { return (i === 0 ? 'M' : 'L') + sc.x(p.ts).toFixed(1) + ',' + sc.y(p.dia).toFixed(1); }).join(' ');
+      s += '<path d="' + sysD + '" class="bp-line bp-line-sys"/>';
+      s += '<path d="' + diaD + '" class="bp-line bp-line-dia"/>';
+    }
+    pts.forEach(function (p) {
+      s += bpPointGroupSVG(sc.x(p.ts), sc.y(p.sys), sc.y(p.dia), BP_STATUS_META[p.status].color, p.r.id, p.r.id === selectedId);
+    });
+    s += '</svg>';
+    return { svg: s, selectedId: selectedId, scrollable: W > containerW + 4 };
+  }
+
+  function bpChartCardHTML(p, recs) {
+    var chart = buildBpChart(recs, panelInnerWidth('panel-history'), state.ui.selectedBpPoint);
+    state.ui.selectedBpPoint = chart.selectedId;
+    var sel = null;
+    for (var i = 0; i < recs.length; i++) if (recs[i].id === chart.selectedId) sel = recs[i];
+    if (!sel) sel = recs[recs.length - 1];
+    var t = state.bpThresholds;
+    return '<div class="card chart-card bp-chart-card">' +
+      '<div class="card-head"><h3 class="card-title">' + esc(p.name) + ' 혈압 변화</h3><span class="card-sub-inline">' + recs.length + '개 기록</span></div>' +
+      '<div class="legend">' +
+      '<span class="lg-item"><i class="lg-line" style="background:' + BP_SYS_COLOR + '"></i>수축기(위)</span>' +
+      '<span class="lg-item"><i class="lg-line" style="background:' + BP_DIA_COLOR + '"></i>이완기(아래)</span>' +
+      '<span class="lg-sep"></span>' +
+      '<span class="lg-item"><i class="lg-dot" style="background:' + BP_STATUS_META.normal.color + '"></i>정상</span>' +
+      '<span class="lg-item"><i class="lg-dot" style="background:' + BP_STATUS_META.caution.color + '"></i>주의</span>' +
+      '<span class="lg-item"><i class="lg-dot" style="background:' + BP_STATUS_META.high.color + '"></i>높음</span>' +
+      '<span class="lg-item"><i class="lg-dot" style="background:' + BP_STATUS_META.low.color + '"></i>저혈압</span>' +
+      '</div>' +
+      '<p class="legend-note">점선 기준: 높음 ' + t.sysHigh + '/' + t.diaHigh + ' · 주의 ' + (t.sysNormalMax + 1) + '/' + (t.diaNormalMax + 1) + ' · 저혈압 ' + t.sysLow + '/' + t.diaLow + '</p>' +
+      '<div class="chart-scroll" data-chart-scroll>' + chart.svg + '</div>' +
+      (chart.scrollable ? '<p class="chart-hint">그래프를 좌우로 밀어서 전체 기간을 볼 수 있어요</p>' : '') +
+      '<div class="chart-detail" aria-live="polite">' + bpRecordDetailHTML(sel) + '</div>' +
+      '</div>';
+  }
+
+  function bpRecRowHTML(r) {
+    var st = getBpStatus(r);
+    var meta = '';
+    if (r.pulse != null) meta += '<span class="type-tag">맥박 ' + r.pulse + '</span>';
+    if (r.memo) meta += '<span class="rec-memo">' + esc(r.memo) + '</span>';
+    if (r.sample) meta += '<span class="sample-tag">샘플</span>';
+    return '<div class="rec-row">' +
+      '<div class="rec-head">' +
+      '<span class="rec-time">' + r.time + '</span>' +
+      '<span class="badge ' + st + '">' + BP_STATUS_META[st].label + '</span>' +
+      '<span class="rec-actions">' +
+      '<button type="button" class="mini-btn" data-action="edit-bp-record" data-id="' + r.id + '">수정</button>' +
+      '<button type="button" class="mini-btn danger" data-action="delete-bp-record" data-id="' + r.id + '">삭제</button>' +
+      '</span>' +
+      '</div>' +
+      '<div class="rec-body"><span class="rec-val status-' + st + '">' + r.sys + '/' + r.dia + '<small>mmHg</small></span>' + meta + '</div>' +
+      '</div>';
+  }
+
+  function bpTableCardHTML(p, recs) {
+    var desc = recs.slice().sort(cmpDesc);
+    var groups = [];
+    var map = {};
+    desc.forEach(function (r) {
+      if (!map[r.date]) { map[r.date] = []; groups.push(r.date); }
+      map[r.date].push(r);
+    });
+    var body = '';
+    groups.forEach(function (dateStr) {
+      body += '<div class="date-group">' +
+        '<div class="date-head"><span class="date-title">' + dateHeading(dateStr) + '</span><span class="date-count">' + map[dateStr].length + '건</span></div>' +
+        map[dateStr].map(bpRecRowHTML).join('') +
+        '</div>';
+    });
+    return '<div class="card table-card">' +
+      '<div class="card-head"><h3 class="card-title">혈압 기록 내역</h3><span class="card-sub-inline">' + esc(p.name) + ' · ' + recs.length + '건</span></div>' +
+      body +
+      '</div>';
+  }
+
   function renderHistory() {
     var el = document.getElementById('panel-history');
     var p = activeProfile();
     if (!p) { el.innerHTML = noProfileCardHTML(); return; }
+    if (state.ui.mode === 'bp') { renderHistoryBp(el, p); return; }
     var recs = filterRecords(p.id);
     var hasSample = recs.some(function (r) { return r.sample; });
     var html = '';
+    html += modeToggleHTML();
     html += rangeBarHTML();
     if (IS_TEST && hasSample) html += sampleBannerHTML();
     html += statsHTML(recs);
@@ -1355,6 +1837,28 @@ main{padding:4px 16px 0}
       html += reportCtaHTML();
       html += chartCardHTML(p, recs);
       html += tableCardHTML(p, recs);
+    }
+    el.innerHTML = html;
+    if (recs.length) {
+      var sc = el.querySelector('[data-chart-scroll]');
+      if (sc) { try { sc.scrollLeft = sc.scrollWidth; } catch (e) {} }
+    }
+  }
+
+  function renderHistoryBp(el, p) {
+    var recs = filterBpRecords(p.id);
+    var hasSample = recs.some(function (r) { return r.sample; });
+    var html = '';
+    html += modeToggleHTML();
+    html += rangeBarHTML();
+    if (IS_TEST && hasSample) html += sampleBannerHTML();
+    html += bpStatsHTML(recs);
+    if (!recs.length) {
+      html += '<div class="card">' + emptyStateHTML('이 기간에는 혈압 기록이 없어요', '기간을 넓히거나 새 혈압 기록을 남겨보세요.', 'entry', '혈압 기록 남기기', '💓', 'bp') + '</div>';
+    } else {
+      html += bpReportCtaHTML();
+      html += bpChartCardHTML(p, recs);
+      html += bpTableCardHTML(p, recs);
     }
     el.innerHTML = html;
     if (recs.length) {
@@ -1428,6 +1932,21 @@ main{padding:4px 16px 0}
     '.status-low{color:#1D5FD6}',
     '.rp-empty{padding:18px;text-align:center;font-weight:700;color:#5D6D6A;background:#F5F8F7;border-radius:14px}',
     '.rp-foot{margin-top:22px;padding-top:12px;border-top:1px dashed #DCE6E3;font-size:12.5px;line-height:1.6;color:#6B7C79;font-weight:600}',
+    '.rp-badge.rp-caution{background:#FEF1DD;color:#B45309}',
+    '.rp-dot.caution{background:#D97706}',
+    '.status-caution{color:#D97706}',
+    '.rp-chart .bp-line{fill:none;stroke-width:2.4;stroke-linejoin:round;stroke-linecap:round;opacity:.92}',
+    '.rp-chart .bp-line-sys{stroke:#0E8F7E}',
+    '.rp-chart .bp-line-dia{stroke:#3E6FD9}',
+    '.rp-chart .bp-ref{stroke-width:1.5;stroke-dasharray:5 5}',
+    '.rp-chart .bp-ref.bp-ref-high{stroke:#D92D20;opacity:.6}',
+    '.rp-chart .bp-ref.bp-ref-warn{stroke:#D97706;opacity:.6}',
+    '.rp-chart .bp-ref.bp-ref-low{stroke:#1D5FD6;opacity:.6}',
+    '.rp-chart .bp-ref-label{font-size:11.5px;font-weight:800}',
+    '.rp-chart .bp-ref-label.bp-ref-high{fill:#B42318}',
+    '.rp-chart .bp-ref-label.bp-ref-warn{fill:#B45309}',
+    '.rp-chart .bp-ref-label.bp-ref-low{fill:#1D5FD6}',
+    '.rp-chart .bp-stem{stroke-width:1.5;opacity:.28}',
     '@media print{.rp-toolbar{display:none !important}.rp-body{background:#fff !important}.rp-doc{box-shadow:none !important;border-radius:0 !important;margin:0 !important;max-width:none !important;padding:0 !important}.rp-section,.rp-table tr{page-break-inside:avoid}.rp-table thead{display:table-header-group}}'
   ].join('\n');
   var REPORT_MODAL_CSS = [
@@ -1441,8 +1960,14 @@ main{padding:4px 16px 0}
 
   function reportCtaHTML() {
     return '<div class="card report-cta">' +
-      '<div class="report-cta-text"><b>보고서가 필요할 때</b><span>지금 고른 기간의 요약·그래프·표를 한 화면에서 미리 보여요. 다운로드 없이 바로 닫을 수 있어요.</span></div>' +
+      '<div class="report-cta-text"><b>혈당 보고서가 필요할 때</b><span>지금 고른 기간의 요약·그래프·표를 한 화면에서 미리 보여요. 다운로드 없이 바로 닫을 수 있어요.</span></div>' +
       '<button type="button" class="btn primary block big" data-action="report-preview">📄 보고서 미리보기</button>' +
+      '</div>';
+  }
+  function bpReportCtaHTML() {
+    return '<div class="card report-cta">' +
+      '<div class="report-cta-text"><b>혈압 보고서가 필요할 때</b><span>지금 고른 기간의 혈압 요약·그래프·표를 한 화면에서 미리 보여요. 다운로드 없이 바로 닫을 수 있어요.</span></div>' +
+      '<button type="button" class="btn primary block big" data-action="bp-report-preview">📄 혈압 보고서 미리보기</button>' +
       '</div>';
   }
 
@@ -1468,13 +1993,23 @@ main{padding:4px 16px 0}
     var res = resolveRange();
     var p = activeProfile();
     return {
-      res: res, recs: filterRecords(p.id), filter: p.id,
-      title: '기록 보고서',
-      subject: p.name, subjectEmoji: p.emoji, subjectSub: p.name + '님의 기록'
+      kind: 'sugar', res: res, recs: filterRecords(p.id), filter: p.id,
+      title: '혈당 기록 보고서',
+      subject: p.name, subjectEmoji: p.emoji, subjectSub: p.name + '님의 혈당 기록'
+    };
+  }
+  function buildBpReportContext() {
+    var res = resolveRange();
+    var p = activeProfile();
+    return {
+      kind: 'bp', res: res, recs: filterBpRecords(p.id), filter: p.id,
+      title: '혈압 기록 보고서',
+      subject: p.name, subjectEmoji: p.emoji, subjectSub: p.name + '님의 혈압 기록'
     };
   }
 
   function buildReportBodyHTML(ctx, mode) {
+    if (ctx.kind === 'bp') return buildBpReportBodyHTML(ctx, mode);
     var st = reportStats(ctx.recs);
     var now = new Date();
     var stamp = now.getFullYear() + '. ' + pad2(now.getMonth() + 1) + '. ' + pad2(now.getDate()) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
@@ -1490,7 +2025,7 @@ main{padding:4px 16px 0}
     var h = '';
     h += toolbar;
     h += '<article class="rp-doc">';
-    h += '<header class="rp-head"><div class="rp-brand"><span class="rp-drop" aria-hidden="true">🩸</span><div><h1>혈당 수첩</h1><p>' + esc(ctx.title) + '</p></div></div><div class="rp-stamp">' + esc(period) + '<br>미리보기 ' + esc(stamp) + '</div></header>';
+    h += '<header class="rp-head"><div class="rp-brand"><span class="rp-drop" aria-hidden="true">🩸</span><div><h1>혈당·혈압 수첩</h1><p>' + esc(ctx.title) + '</p></div></div><div class="rp-stamp">' + esc(period) + '<br>미리보기 ' + esc(stamp) + '</div></header>';
     h += '<section class="rp-subject"><span class="rp-avatar" aria-hidden="true">' + esc(ctx.subjectEmoji) + '</span><div><b>' + esc(ctx.subject) + '</b><span>' + esc(ctx.subjectSub) + ' · 총 ' + st.n + '건 (공복 ' + st.nf + ' · 식후 ' + st.np + ')</span></div></section>';
     h += '<section class="rp-stats">' +
       '<div class="rp-stat"><span>평균</span><b>' + (st.n ? st.avg + '<small>mg/dL</small>' : '—') + '</b></div>' +
@@ -1524,8 +2059,76 @@ main{padding:4px 16px 0}
     return h;
   }
 
+  function bpReportStats(recs) {
+    var n = recs.length, sumSys = 0, sumDia = 0, pulseSum = 0, pulseN = 0, nc = 0, maxSysRec = null;
+    recs.forEach(function (r) {
+      sumSys += r.sys; sumDia += r.dia;
+      if (r.pulse != null && isFinite(r.pulse)) { pulseSum += r.pulse; pulseN++; }
+      if (getBpStatus(r) === 'normal') nc++;
+      if (!maxSysRec || r.sys > maxSysRec.sys) maxSysRec = r;
+    });
+    return {
+      n: n, pulseN: pulseN,
+      avgSys: n ? Math.round(sumSys / n) : null,
+      avgDia: n ? Math.round(sumDia / n) : null,
+      avgPulse: pulseN ? Math.round(pulseSum / pulseN) : null,
+      maxSys: maxSysRec,
+      normalPct: n ? Math.round(nc / n * 100) : null,
+      normalCount: nc
+    };
+  }
+
+  function buildBpReportBodyHTML(ctx, mode) {
+    var st = bpReportStats(ctx.recs);
+    var now = new Date();
+    var stamp = now.getFullYear() + '. ' + pad2(now.getMonth() + 1) + '. ' + pad2(now.getDate()) + ' ' + pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    var period = ctx.res.label + (ctx.res.start && ctx.res.end ? ' (' + fmtDot(ctx.res.start) + ' ~ ' + fmtDot(ctx.res.end) + ')' : '');
+    var t = state.bpThresholds;
+    var chartSVG = '';
+    if (st.n) chartSVG = buildBpChart(ctx.recs, 700, null).svg;
+    var toolbar = mode === 'window'
+      ? '<div class="rp-toolbar"><button type="button" class="rp-btn" onclick="window.close()">닫기</button><button type="button" class="rp-btn rp-btn-primary" onclick="window.print()">🖨 인쇄 / PDF 저장</button></div>'
+      : '<div class="rp-toolbar"><button type="button" class="rp-btn" data-action="close-report">닫기</button><button type="button" class="rp-btn rp-btn-primary" data-action="report-print">🖨 인쇄 / PDF 저장</button></div>';
+    var h = '';
+    h += toolbar;
+    h += '<article class="rp-doc">';
+    h += '<header class="rp-head"><div class="rp-brand"><span class="rp-drop" aria-hidden="true">💓</span><div><h1>혈당·혈압 수첩</h1><p>' + esc(ctx.title) + '</p></div></div><div class="rp-stamp">' + esc(period) + '<br>미리보기 ' + esc(stamp) + '</div></header>';
+    h += '<section class="rp-subject"><span class="rp-avatar" aria-hidden="true">' + esc(ctx.subjectEmoji) + '</span><div><b>' + esc(ctx.subject) + '</b><span>' + esc(ctx.subjectSub) + ' · 총 ' + st.n + '건' + (st.pulseN ? ' (맥박 ' + st.pulseN + '건)' : '') + '</span></div></section>';
+    h += '<section class="rp-stats">' +
+      '<div class="rp-stat"><span>평균 혈압</span><b>' + (st.n ? st.avgSys + '/' + st.avgDia + '<small>mmHg</small>' : '—') + '</b></div>' +
+      '<div class="rp-stat"><span>평균 맥박</span><b>' + (st.avgPulse != null ? st.avgPulse + '<small>bpm</small>' : '—') + '</b></div>' +
+      '<div class="rp-stat"><span>최고 수축기</span><b class="' + (st.maxSys ? 'status-' + getBpStatus(st.maxSys) : '') + '">' + (st.n ? st.maxSys.sys + '<small>mmHg</small>' : '—') + '</b></div>' +
+      '<div class="rp-stat"><span>정상 비율</span><b>' + (st.n ? st.normalPct + '<small>%</small>' : '—') + '</b></div>' +
+      '</section>';
+    if (st.n) {
+      h += '<section class="rp-section"><h2>혈압 변화 그래프</h2>' +
+        '<p class="rp-legend"><span><i class="rp-dot normal"></i>정상</span><span><i class="rp-dot caution"></i>주의</span><span><i class="rp-dot high"></i>높음</span><span><i class="rp-dot low"></i>저혈압</span><span>점선 기준: 높음 ' + t.sysHigh + '/' + t.diaHigh + ' · 주의 ' + (t.sysNormalMax + 1) + '/' + (t.diaNormalMax + 1) + ' · 저혈압 ' + t.sysLow + '/' + t.diaLow + '</span></p>' +
+        '<div class="rp-chart">' + chartSVG + '</div>' +
+        '</section>';
+      h += '<section class="rp-section"><h2>혈압 기록 내역</h2><div class="rp-table-wrap"><table class="rp-table"><thead><tr><th>날짜</th><th>시간</th><th>수축기</th><th>이완기</th><th>맥박</th><th>상태</th><th>메모</th></tr></thead><tbody>';
+      var rows = ctx.recs.slice().sort(cmpDesc).map(function (r) {
+        var s = getBpStatus(r);
+        return '<tr>' +
+          '<td>' + fmtDateShort(r.date) + ' (' + weekday(r.date) + ')</td>' +
+          '<td>' + r.time + '</td>' +
+          '<td class="rp-val status-' + s + '"><b>' + r.sys + '</b> <small>mmHg</small></td>' +
+          '<td class="rp-val status-' + s + '"><b>' + r.dia + '</b> <small>mmHg</small></td>' +
+          '<td>' + (r.pulse != null ? r.pulse + ' bpm' : '—') + '</td>' +
+          '<td><span class="rp-badge rp-' + s + '">' + BP_STATUS_META[s].label + '</span></td>' +
+          '<td class="rp-memo">' + (r.memo ? esc(r.memo) : '') + '</td>' +
+          '</tr>';
+      }).join('');
+      h += rows + '</tbody></table></div></section>';
+    } else {
+      h += '<section class="rp-section"><p class="rp-empty">이 기간에는 혈압 기록이 없어요.</p></section>';
+    }
+    h += '<footer class="rp-foot">※ 이 보고서는 기록한 혈압 수치를 보기 쉽게 정리한 참고용 자료예요. 진단이나 치료는 의사 선생님과 상담해 주세요.</footer>';
+    h += '</article>';
+    return h;
+  }
+
   function buildReportDocument(ctx) {
-    return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>혈당 수첩 · ' + esc(ctx.title) + '</title><style>' + REPORT_CSS + '</style></head><body class="rp-body">' + buildReportBodyHTML(ctx, 'window') + '</body></html>';
+    return '<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>혈당·혈압 수첩 · ' + esc(ctx.title) + '</title><style>' + REPORT_CSS + '</style></head><body class="rp-body">' + buildReportBodyHTML(ctx, 'window') + '</body></html>';
   }
 
   function openReportModal(ctx) {
@@ -1544,8 +2147,8 @@ main{padding:4px 16px 0}
       document.body.classList.remove('modal-open');
     }
   }
-  function openReportPreview() {
-    var ctx = buildReportContext();
+  function openReportPreview(kind) {
+    var ctx = kind === 'bp' ? buildBpReportContext() : buildReportContext();
     var doc = buildReportDocument(ctx);
     var w = null;
     try { w = window.open('', '_blank'); } catch (e) { w = null; }
@@ -1567,9 +2170,10 @@ main{padding:4px 16px 0}
   function adminProfilesHTML() {
     var rows = state.profiles.map(function (p) {
       var cnt = state.records.filter(function (r) { return r.profileId === p.id; }).length;
+      var bcnt = state.bpRecords.filter(function (r) { return r.profileId === p.id; }).length;
       return '<div class="profile-row">' +
         '<span class="avatar" style="background:' + hexToRgba(p.color, 0.15) + ';border-color:' + hexToRgba(p.color, 0.35) + '" aria-hidden="true">' + esc(p.emoji) + '</span>' +
-        '<span class="profile-info"><b>' + esc(p.name) + (isDefaultProfile(p) ? ' <em class="admin-tag">기본</em>' : '') + '</b><span>기록 ' + cnt + '건</span></span>' +
+        '<span class="profile-info"><b>' + esc(p.name) + (isDefaultProfile(p) ? ' <em class="admin-tag">기본</em>' : '') + '</b><span>혈당 ' + cnt + '건 · 혈압 ' + bcnt + '건</span></span>' +
         '<button type="button" class="btn tiny" data-action="rename-profile" data-id="' + p.id + '">이름 변경</button>' +
         '<button type="button" class="btn tiny danger" data-action="delete-profile" data-id="' + p.id + '"' + ((p.isAdmin || isDefaultProfile(p)) ? ' disabled title="기본 프로필은 삭제할 수 없어요"' : '') + '>삭제</button>' +
         '</div>';
@@ -1614,6 +2218,40 @@ main{padding:4px 16px 0}
       '</div>';
   }
 
+  function adminBpThresholdsHTML() {
+    var t = state.bpThresholds;
+    var st = BP_STATUS_META;
+    return '<div class="card">' +
+      '<h3 class="card-title">혈압 기준 설정</h3>' +
+      '<p class="card-sub">기본값은 저혈압 <b>' + DEFAULT_BP_SETTINGS.sysLow + '/' + DEFAULT_BP_SETTINGS.diaLow + ' 미만</b> · 정상 <b>' + DEFAULT_BP_SETTINGS.sysNormalMax + '/' + DEFAULT_BP_SETTINGS.diaNormalMax + ' 이하</b> · 높음 <b>' + DEFAULT_BP_SETTINGS.sysHigh + '/' + DEFAULT_BP_SETTINGS.diaHigh + ' 이상</b>이에요. 바꾸면 표와 그래프 색에 바로 반영돼요.</p>' +
+      '<div class="bp-th-grid">' +
+      '<div class="field-row">' +
+      '<label class="field"><span>수축기 저혈압 <em>(미만)</em></span><div class="input-unit"><input type="text" inputmode="numeric" id="bpThSysLow" value="' + t.sysLow + '" maxlength="3" autocomplete="off"><span>mmHg</span></div></label>' +
+      '<label class="field"><span>이완기 저혈압 <em>(미만)</em></span><div class="input-unit"><input type="text" inputmode="numeric" id="bpThDiaLow" value="' + t.diaLow + '" maxlength="3" autocomplete="off"><span>mmHg</span></div></label>' +
+      '</div>' +
+      '<div class="field-row">' +
+      '<label class="field"><span>수축기 정상 <em>(이하)</em></span><div class="input-unit"><input type="text" inputmode="numeric" id="bpThSysNormal" value="' + t.sysNormalMax + '" maxlength="3" autocomplete="off"><span>mmHg</span></div></label>' +
+      '<label class="field"><span>이완기 정상 <em>(이하)</em></span><div class="input-unit"><input type="text" inputmode="numeric" id="bpThDiaNormal" value="' + t.diaNormalMax + '" maxlength="3" autocomplete="off"><span>mmHg</span></div></label>' +
+      '</div>' +
+      '<div class="field-row">' +
+      '<label class="field"><span>수축기 높음 <em>(이상)</em></span><div class="input-unit"><input type="text" inputmode="numeric" id="bpThSysHigh" value="' + t.sysHigh + '" maxlength="3" autocomplete="off"><span>mmHg</span></div></label>' +
+      '<label class="field"><span>이완기 높음 <em>(이상)</em></span><div class="input-unit"><input type="text" inputmode="numeric" id="bpThDiaHigh" value="' + t.diaHigh + '" maxlength="3" autocomplete="off"><span>mmHg</span></div></label>' +
+      '</div>' +
+      '</div>' +
+      '<p class="form-error" id="bpThresholdError" role="alert" hidden></p>' +
+      '<div class="btn-row">' +
+      '<button type="button" class="btn soft" data-action="reset-bp-thresholds">기본값 복원</button>' +
+      '<button type="button" class="btn primary grow" data-action="save-bp-thresholds">기준 저장</button>' +
+      '</div>' +
+      '<div class="threshold-preview">' +
+      '<span class="th-chip"><i style="background:' + st.high.color + '"></i>수축기 ' + t.sysHigh + ' 이상 또는 이완기 ' + t.diaHigh + ' 이상 · 높음(고혈압)</span>' +
+      '<span class="th-chip"><i style="background:' + st.caution.color + '"></i>수축기 ' + (t.sysNormalMax + 1) + '~' + (t.sysHigh - 1) + ' 또는 이완기 ' + (t.diaNormalMax + 1) + '~' + (t.diaHigh - 1) + ' · 주의(전단계)</span>' +
+      '<span class="th-chip"><i style="background:' + st.normal.color + '"></i>수축기 ' + t.sysLow + '~' + t.sysNormalMax + ' · 이완기 ' + t.diaLow + '~' + t.diaNormalMax + ' · 정상</span>' +
+      '<span class="th-chip"><i style="background:' + st.low.color + '"></i>수축기 ' + t.sysLow + ' 미만 또는 이완기 ' + t.diaLow + ' 미만 · 저혈압</span>' +
+      '</div>' +
+      '</div>';
+  }
+
   function currentProfileCardHTML(p) {
     return '<div class="card">' +
       '<h3 class="card-title">내 프로필</h3>' +
@@ -1631,13 +2269,15 @@ main{padding:4px 16px 0}
     var p = activeProfile();
     if (!p) { el.innerHTML = noProfileCardHTML(); return; }
     var total = state.records.length;
+    var bpTotal = state.bpRecords.length;
     var sampleCount = state.records.filter(function (r) { return r.sample; }).length;
+    var bpSampleCount = state.bpRecords.filter(function (r) { return r.sample; }).length;
 
     var html = '';
     if (IS_TEST) {
       html += '<div class="notice info">' +
         '<div class="notice-title">🧪 테스트 빌드예요 (localStorage)</div>' +
-        '<p>입력한 기록은 <b>이 브라우저(localStorage)</b>에만 저장돼요. <b>test</b> 프로필 하나로 기록·표·그래프·기준·설정 기능을 자유롭게 테스트해 보세요.<br>' +
+        '<p>입력한 기록은 <b>이 브라우저(localStorage)</b>에만 저장돼요. <b>test</b> 프로필 하나로 혈당·혈압 기록·표·그래프·기준·설정 기능을 자유롭게 테스트해 보세요.<br>' +
         '샘플 데이터가 필요하면 아래 <b>데이터 관리 → 샘플 데이터 채우기</b>를 눌러요.</p>' +
         '</div>';
 
@@ -1646,21 +2286,22 @@ main{padding:4px 16px 0}
         '<p class="card-sub">테스트 빌드는 <b>test</b> 프로필 하나만 사용해요. 가족 프로필 추가·수정은 정식 버전(<b>index.html</b>) 설정에서 할 수 있어요.</p>' +
         '<div class="profile-list"><div class="profile-row">' +
         '<span class="avatar" style="background:' + hexToRgba(p.color, 0.15) + ';border-color:' + hexToRgba(p.color, 0.35) + '" aria-hidden="true">' + esc(p.emoji) + '</span>' +
-        '<span class="profile-info"><b>' + esc(p.name) + '</b><span>기록 ' + total + '건</span></span>' +
+        '<span class="profile-info"><b>' + esc(p.name) + '</b><span>혈당 ' + total + '건 · 혈압 ' + bpTotal + '건</span></span>' +
         '</div></div></div>';
 
       html += adminThresholdsHTML();
+      html += adminBpThresholdsHTML();
 
       html += '<div class="card">' +
         '<h3 class="card-title">데이터 관리</h3>' +
-        '<p class="card-sub">test 프로필 기록 <b>' + total + '건</b>' + (sampleCount ? ' · 그중 샘플 <b>' + sampleCount + '건</b>' : ' · 샘플 없음') + '</p>' +
+        '<p class="card-sub">test 프로필 기록 · 혈당 <b>' + total + '건</b> · 혈압 <b>' + bpTotal + '건</b>' + ((sampleCount + bpSampleCount) ? ' · 그중 샘플 <b>' + (sampleCount + bpSampleCount) + '건</b>' : ' · 샘플 없음') + '</p>' +
         '<div class="btn-stack">' +
-        '<button type="button" class="btn primary block" data-action="restore-samples">샘플 데이터 채우기 (최근 14일)</button>' +
-        '<button type="button" class="btn soft block" data-action="clear-samples"' + (sampleCount ? '' : ' disabled') + '>샘플 데이터만 비우기</button>' +
+        '<button type="button" class="btn primary block" data-action="restore-samples">샘플 데이터 채우기 (최근 14일 · 혈당·혈압)</button>' +
+        '<button type="button" class="btn soft block" data-action="clear-samples"' + ((sampleCount + bpSampleCount) ? '' : ' disabled') + '>샘플 데이터만 비우기</button>' +
         '<button type="button" class="btn soft block" data-action="export-json">기록 내보내기 (JSON 백업)</button>' +
         '<button type="button" class="btn soft block" data-action="import-json">백업 불러오기 (JSON 복원)</button>' +
         '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
-        '<button type="button" class="btn soft danger block" data-action="delete-all"' + (total ? '' : ' disabled') + '>모든 기록 삭제</button>' +
+        '<button type="button" class="btn soft danger block" data-action="delete-all"' + ((total + bpTotal) ? '' : ' disabled') + '>모든 기록 삭제</button>' +
         '</div>' +
         '</div>';
 
@@ -1676,15 +2317,16 @@ main{padding:4px 16px 0}
       html += '<p class="section-label" style="margin:6px 3px 8px">관리자 설정</p>';
       html += adminProfilesHTML();
       html += adminThresholdsHTML();
+      html += adminBpThresholdsHTML();
 
       html += '<div class="card">' +
         '<h3 class="card-title">데이터 관리</h3>' +
-        '<p class="card-sub">전체 프로필 기록 <b>' + total + '건</b></p>' +
+        '<p class="card-sub">전체 프로필 기록 · 혈당 <b>' + total + '건</b> · 혈압 <b>' + bpTotal + '건</b></p>' +
         '<div class="btn-stack">' +
         '<button type="button" class="btn soft block" data-action="export-json">기록 내보내기 (JSON 백업)</button>' +
         '<button type="button" class="btn soft block" data-action="import-json">백업 불러오기 (JSON 복원)</button>' +
         '<input type="file" id="importFile" accept=".json,application/json" hidden>' +
-        '<button type="button" class="btn soft danger block" data-action="delete-all"' + (total ? '' : ' disabled') + '>모든 기록 삭제</button>' +
+        '<button type="button" class="btn soft danger block" data-action="delete-all"' + ((total + bpTotal) ? '' : ' disabled') + '>모든 기록 삭제</button>' +
         '</div>' +
         '<p class="card-sub" style="margin-top:10px">내보냈던 JSON 파일을 다시 불러오면 그때의 기록·프로필·기준으로 되돌려요.</p>' +
         '</div>';
@@ -1712,6 +2354,7 @@ main{padding:4px 16px 0}
   function renderAll() {
     renderPickerState();
     renderProfileBar();
+    syncModeToggle();
     if (activeProfile()) renderEntryExtras();
     renderActiveTab();
   }
@@ -1756,6 +2399,100 @@ main{padding:4px 16px 0}
     saveState();
     toast('기록을 삭제했어요');
     renderAll();
+  }
+
+  /* ---------- 혈압 전용: 그래프 점 선택 / 수정·삭제 ---------- */
+  function selectBpPoint(id, triggerEl) {
+    state.ui.selectedBpPoint = id;
+    var card = triggerEl && triggerEl.closest ? triggerEl.closest('.chart-card') : null;
+    if (!card) return;
+    var groups = card.querySelectorAll('.pt-group');
+    for (var i = 0; i < groups.length; i++) groups[i].classList.toggle('selected', groups[i].getAttribute('data-id') === id);
+    var detail = card.querySelector('.chart-detail');
+    var rec = null;
+    for (var j = 0; j < state.bpRecords.length; j++) if (state.bpRecords[j].id === id) rec = state.bpRecords[j];
+    if (detail && rec) detail.innerHTML = bpRecordDetailHTML(rec);
+  }
+
+  function removeBpRecord(id) {
+    var idx = -1;
+    for (var i = 0; i < state.bpRecords.length; i++) if (state.bpRecords[i].id === id) { idx = i; break; }
+    if (idx === -1) return;
+    state.bpRecords.splice(idx, 1);
+    if (state.ui.selectedBpPoint === id) state.ui.selectedBpPoint = null;
+    saveState();
+    toast('혈압 기록을 삭제했어요');
+    renderAll();
+  }
+
+  function openEditBpModal(id) {
+    var r = null;
+    for (var i = 0; i < state.bpRecords.length; i++) if (state.bpRecords[i].id === id) r = state.bpRecords[i];
+    if (!r) return;
+    var p = profileById(r.profileId) || activeProfile();
+    var html = '<div class="modal-head"><h2 class="modal-title">혈압 기록 수정</h2><button type="button" class="icon-x" data-modal-close aria-label="닫기">✕</button></div>' +
+      '<div class="modal-owner"><span class="avatar sm" style="background:' + hexToRgba(p.color, 0.15) + '" aria-hidden="true">' + esc(p.emoji) + '</span><b>' + esc(p.name) + '</b><span class="modal-owner-sub">' + fmtDateLong(r.date) + '</span></div>' +
+      '<form id="editBpForm" novalidate autocomplete="off">' +
+      '<div class="field-row">' +
+      '<label class="field"><span>날짜</span><input type="date" id="editBpDate" value="' + r.date + '"></label>' +
+      '<label class="field"><span>시간</span><input type="time" id="editBpTime" value="' + r.time + '"></label>' +
+      '</div>' +
+      '<div class="field-row">' +
+      '<label class="field"><span>수축기 <em>(위)</em></span><div class="value-input-wrap bp"><input type="text" id="editBpSys" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + r.sys + '"><span class="unit">mmHg</span></div></label>' +
+      '<label class="field"><span>이완기 <em>(아래)</em></span><div class="value-input-wrap bp"><input type="text" id="editBpDia" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + r.dia + '"><span class="unit">mmHg</span></div></label>' +
+      '</div>' +
+      '<label class="field"><span>맥박 <em>(선택 · bpm)</em></span><input type="text" id="editBpPulse" inputmode="numeric" pattern="[0-9]*" maxlength="3" value="' + (r.pulse != null ? r.pulse : '') + '" placeholder="예: 72"></label>' +
+      '<label class="field"><span>메모 <em>(선택)</em></span><input type="text" id="editBpMemo" maxlength="80" value="' + esc(r.memo || '') + '"></label>' +
+      '<p class="form-error" id="editBpError" role="alert" hidden></p>' +
+      '<div class="modal-actions">' +
+      '<button type="button" class="btn soft danger" id="editBpDelete">삭제</button>' +
+      '<button type="button" class="btn soft" data-modal-close>취소</button>' +
+      '<button type="submit" class="btn primary grow">저장</button>' +
+      '</div>' +
+      '</form>';
+
+    openModal(html, {
+      focusSelector: '#editBpSys', selectFocus: true,
+      onMount: function (root) {
+        root.querySelector('#editBpForm').addEventListener('submit', function (ev) {
+          ev.preventDefault();
+          var errEl = root.querySelector('#editBpError');
+          errEl.hidden = true;
+          var date = root.querySelector('#editBpDate').value;
+          var time = root.querySelector('#editBpTime').value;
+          var sysRaw = root.querySelector('#editBpSys').value;
+          var diaRaw = root.querySelector('#editBpDia').value;
+          var pulseRaw = root.querySelector('#editBpPulse').value;
+          var err = validateBpFields({ date: date, time: time, sysRaw: sysRaw, diaRaw: diaRaw, pulseRaw: pulseRaw });
+          if (err) { showFormError(errEl, err); return; }
+          var pClean = String(pulseRaw || '').trim().replace(/,/g, '').replace(/\s/g, '');
+          r.date = date;
+          r.time = time;
+          r.sys = Number(String(sysRaw).trim().replace(/,/g, '').replace(/\s/g, ''));
+          r.dia = Number(String(diaRaw).trim().replace(/,/g, '').replace(/\s/g, ''));
+          r.pulse = pClean ? Number(pClean) : null;
+          r.memo = root.querySelector('#editBpMemo').value.trim().slice(0, 80);
+          r.updatedAt = Date.now();
+          state.ui.selectedBpPoint = r.id;
+          saveState();
+          closeModal();
+          toast('혈압 기록을 수정했어요');
+          renderAll();
+        });
+        root.querySelector('#editBpDelete').addEventListener('click', function () {
+          confirmDialog({
+            title: '혈압 기록 삭제',
+            message: fmtDateShort(r.date) + ' ' + r.time + ' · 혈압 <b>' + r.sys + '/' + r.dia + ' mmHg</b> 기록을 삭제할까요?',
+            okText: '삭제', cancelText: '취소', danger: true
+          }).then(function (ok) {
+            if (!ok) return;
+            var idToRemove = r.id;
+            closeModal();
+            removeBpRecord(idToRemove);
+          });
+        });
+      }
+    });
   }
 
   function openEditModal(id) {
@@ -1892,7 +2629,11 @@ main{padding:4px 16px 0}
         break;
       }
       case 'report-preview': {
-        openReportPreview();
+        openReportPreview('sugar');
+        break;
+      }
+      case 'bp-report-preview': {
+        openReportPreview('bp');
         break;
       }
       case 'report-print': {
@@ -1920,12 +2661,29 @@ main{padding:4px 16px 0}
         break;
       }
       case 'goto-tab': {
+        var gm = el.getAttribute('data-mode');
+        if (gm === 'bp' || gm === 'sugar') {
+          state.ui.mode = gm;
+          if (gm === 'bp') state.ui.selectedPoint = null; else state.ui.selectedBpPoint = null;
+          saveState();
+          syncModeToggle();
+        }
         switchTab(el.getAttribute('data-tab'));
+        break;
+      }
+      case 'set-mode': {
+        var nm = el.getAttribute('data-mode') === 'bp' ? 'bp' : 'sugar';
+        if (state.ui.mode === nm) break;
+        state.ui.mode = nm;
+        saveState();
+        syncModeToggle();
+        renderActiveTab();
         break;
       }
       case 'preset': {
         state.ui.range = { preset: el.getAttribute('data-preset'), start: null, end: null };
         state.ui.selectedPoint = null;
+        state.ui.selectedBpPoint = null;
         renderActiveTab();
         break;
       }
@@ -1933,8 +2691,28 @@ main{padding:4px 16px 0}
         selectPoint(id, el);
         break;
       }
+      case 'select-bp-point': {
+        selectBpPoint(id, el);
+        break;
+      }
       case 'edit-record': {
         openEditModal(id);
+        break;
+      }
+      case 'edit-bp-record': {
+        openEditBpModal(id);
+        break;
+      }
+      case 'delete-bp-record': {
+        var dbr = null;
+        for (var dbi = 0; dbi < state.bpRecords.length; dbi++) if (state.bpRecords[dbi].id === id) dbr = state.bpRecords[dbi];
+        if (!dbr) break;
+        var dbp = profileById(dbr.profileId);
+        confirmDialog({
+          title: '혈압 기록 삭제',
+          message: (dbp ? esc(dbp.name) + ' · ' : '') + fmtDateShort(dbr.date) + ' ' + dbr.time + ' · 혈압 <b>' + dbr.sys + '/' + dbr.dia + ' mmHg</b> 기록을 삭제할까요?',
+          okText: '삭제', cancelText: '취소', danger: true
+        }).then(function (ok) { if (ok) removeBpRecord(id); });
         break;
       }
       case 'delete-record': {
@@ -2000,15 +2778,17 @@ main{padding:4px 16px 0}
         if (!dpf) break;
         if (dpf.isAdmin || isDefaultProfile(dpf)) { toast('기본 프로필은 삭제할 수 없어요'); break; }
         var dcnt = state.records.filter(function (r) { return r.profileId === id; }).length;
+        var dbcnt = state.bpRecords.filter(function (r) { return r.profileId === id; }).length;
         (function (target) {
           confirmDialog({
             title: target.name + ' 프로필 삭제',
-            message: '<b>' + esc(target.name) + '</b> 프로필과 기록 <b>' + dcnt + '건</b>이 함께 삭제돼요. 되돌릴 수 없어요.',
+            message: '<b>' + esc(target.name) + '</b> 프로필과 기록(혈당 ' + dcnt + '건 · 혈압 ' + dbcnt + '건)이 함께 삭제돼요. 되돌릴 수 없어요.',
             okText: '삭제', cancelText: '취소', danger: true
           }).then(function (ok) {
             if (!ok) return;
             state.profiles = state.profiles.filter(function (x) { return x.id !== target.id; });
             state.records = state.records.filter(function (r) { return r.profileId !== target.id; });
+            state.bpRecords = state.bpRecords.filter(function (r) { return r.profileId !== target.id; });
             if (state.activeProfileId === target.id) {
               var adm = state.profiles.filter(function (x) { return x.isAdmin; })[0] || state.profiles[0];
               state.activeProfileId = adm.id;
@@ -2049,13 +2829,53 @@ main{padding:4px 16px 0}
         renderAll();
         break;
       }
+      case 'save-bp-thresholds': {
+        var bpIds = { sysLow: 'bpThSysLow', diaLow: 'bpThDiaLow', sysNormalMax: 'bpThSysNormal', diaNormalMax: 'bpThDiaNormal', sysHigh: 'bpThSysHigh', diaHigh: 'bpThDiaHigh' };
+        var bpErr = document.getElementById('bpThresholdError');
+        if (bpErr) bpErr.hidden = true;
+        var bv = {};
+        var missing = false, badNum = false;
+        Object.keys(bpIds).forEach(function (k) {
+          var inp = document.getElementById(bpIds[k]);
+          if (!inp) { missing = true; return; }
+          var raw = String(inp.value).trim();
+          if (!/^\d+$/.test(raw)) badNum = true;
+          bv[k] = Number(raw);
+        });
+        if (missing) break;
+        if (badNum) { showFormError(bpErr, '혈압 기준은 숫자로만 입력해 주세요.'); break; }
+        if (bv.sysLow < 60 || bv.sysLow > 120) { showFormError(bpErr, '수축기 저혈압 기준은 60~120 사이로 입력해 주세요.'); break; }
+        if (bv.diaLow < 40 || bv.diaLow > 90) { showFormError(bpErr, '이완기 저혈압 기준은 40~90 사이로 입력해 주세요.'); break; }
+        if (bv.sysNormalMax < 80 || bv.sysNormalMax > 180) { showFormError(bpErr, '수축기 정상 상한은 80~180 사이로 입력해 주세요.'); break; }
+        if (bv.diaNormalMax < 50 || bv.diaNormalMax > 120) { showFormError(bpErr, '이완기 정상 상한은 50~120 사이로 입력해 주세요.'); break; }
+        if (bv.sysHigh < 100 || bv.sysHigh > 250) { showFormError(bpErr, '수축기 높음 기준은 100~250 사이로 입력해 주세요.'); break; }
+        if (bv.diaHigh < 60 || bv.diaHigh > 150) { showFormError(bpErr, '이완기 높음 기준은 60~150 사이로 입력해 주세요.'); break; }
+        if (!(bv.sysLow <= bv.sysNormalMax && bv.sysNormalMax + 1 < bv.sysHigh)) { showFormError(bpErr, '수축기 기준은 저혈압 ≤ 정상 상한 < 높음 순서여야 해요.'); break; }
+        if (!(bv.diaLow <= bv.diaNormalMax && bv.diaNormalMax + 1 < bv.diaHigh)) { showFormError(bpErr, '이완기 기준은 저혈압 ≤ 정상 상한 < 높음 순서여야 해요.'); break; }
+        state.bpThresholds = { sysLow: bv.sysLow, diaLow: bv.diaLow, sysNormalMax: bv.sysNormalMax, diaNormalMax: bv.diaNormalMax, sysHigh: bv.sysHigh, diaHigh: bv.diaHigh };
+        state.ui.selectedBpPoint = null;
+        saveState();
+        toast('혈압 기준을 저장했어요 · 높음 ' + bv.sysHigh + '/' + bv.diaHigh + ' · 정상 ' + bv.sysLow + '~' + bv.sysNormalMax + '/' + bv.diaLow + '~' + bv.diaNormalMax);
+        renderAll();
+        break;
+      }
+      case 'reset-bp-thresholds': {
+        state.bpThresholds = Object.assign({}, DEFAULT_BP_SETTINGS);
+        state.ui.selectedBpPoint = null;
+        saveState();
+        toast('기본 혈압 기준(90/60 · 119/79 · 140/90)으로 되돌렸어요');
+        renderAll();
+        break;
+      }
       case 'clear-samples': {
         if (!IS_TEST) break;
-        var before = state.records.length;
+        var before = state.records.length + state.bpRecords.length;
         state.records = state.records.filter(function (r) { return !r.sample; });
-        var removed = before - state.records.length;
+        state.bpRecords = state.bpRecords.filter(function (r) { return !r.sample; });
+        var removed = before - (state.records.length + state.bpRecords.length);
         if (!removed) { toast('비울 샘플 데이터가 없어요'); break; }
         state.ui.selectedPoint = null;
+        state.ui.selectedBpPoint = null;
         saveState();
         toast('샘플 데이터 ' + removed + '건을 비웠어요');
         renderAll();
@@ -2063,41 +2883,48 @@ main{padding:4px 16px 0}
       }
       case 'restore-samples': {
         if (!IS_TEST) break;
-        var hasSamples = state.records.some(function (r) { return r.sample; });
+        var hasSamples = state.records.some(function (r) { return r.sample; }) || state.bpRecords.some(function (r) { return r.sample; });
         confirmDialog({
           title: '샘플 데이터 채우기',
           message: hasSamples
-            ? '기존 샘플 데이터는 새 샘플로 바뀌어요. 직접 입력한 기록은 그대로 남아요.'
-            : 'test 프로필에 최근 14일치 샘플 기록을 넣을까요? 직접 입력한 기록은 그대로 남아요.',
+            ? '기존 샘플 데이터는 새 샘플로 바뀌어요(혈당·혈압). 직접 입력한 기록은 그대로 남아요.'
+            : 'test 프로필에 최근 14일치 샘플 기록(혈당·혈압)을 넣을까요? 직접 입력한 기록은 그대로 남아요.',
           okText: '채우기', cancelText: '취소'
         }).then(function (ok) {
           if (!ok) return;
           state.records = state.records.filter(function (r) { return !r.sample; });
+          state.bpRecords = state.bpRecords.filter(function (r) { return !r.sample; });
           var samples = (typeof generateSampleRecords === 'function') ? generateSampleRecords(state.profiles, todayStr()) : [];
-          if (!samples.length) {
+          var bpSamples = (typeof generateSampleBpRecords === 'function') ? generateSampleBpRecords(state.profiles, todayStr()) : [];
+          if (!samples.length && !bpSamples.length) {
             saveState();
             toast('샘플을 채울 test 프로필이 없어요');
             renderAll();
             return;
           }
           state.records = state.records.concat(samples);
+          state.bpRecords = state.bpRecords.concat(bpSamples);
           state.ui.selectedPoint = null;
+          state.ui.selectedBpPoint = null;
           saveState();
-          toast('샘플 데이터 ' + samples.length + '건을 채웠어요');
+          toast('샘플 데이터를 채웠어요 · 혈당 ' + samples.length + '건 · 혈압 ' + bpSamples.length + '건');
           renderAll();
         });
         break;
       }
       case 'delete-all': {
         var dtotal = state.records.length;
+        var dbtotal = state.bpRecords.length;
         confirmDialog({
           title: '모든 기록 삭제',
-          message: '모든 프로필의 기록 <b>' + dtotal + '건</b>이 삭제돼요. 프로필과 기준 설정은 그대로 남아요. 되돌릴 수 없어요.',
+          message: '모든 프로필의 기록(혈당 <b>' + dtotal + '건</b> · 혈압 <b>' + dbtotal + '건</b>)이 삭제돼요. 프로필과 기준 설정은 그대로 남아요. 되돌릴 수 없어요.',
           okText: '모두 삭제', cancelText: '취소', danger: true
         }).then(function (ok) {
           if (!ok) return;
           state.records = [];
+          state.bpRecords = [];
           state.ui.selectedPoint = null;
+          state.ui.selectedBpPoint = null;
           saveState();
           toast('모든 기록을 삭제했어요');
           renderAll();
@@ -2107,19 +2934,20 @@ main{padding:4px 16px 0}
       case 'export-json': {
         try {
           var payload = {
-            app: '혈당 수첩', exportedAt: new Date().toISOString(),
-            settings: state.settings, profiles: state.profiles, records: state.records
+            app: '혈당·혈압 수첩', version: 4, exportedAt: new Date().toISOString(),
+            settings: state.settings, bpThresholds: state.bpThresholds,
+            profiles: state.profiles, records: state.records, bpRecords: state.bpRecords
           };
           var blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
           var url = URL.createObjectURL(blob);
           var a = document.createElement('a');
           a.href = url;
-          a.download = '혈당수첩-백업-' + todayStr() + '.json';
+          a.download = '혈당혈압수첩-백업-' + todayStr() + '.json';
           document.body.appendChild(a);
           a.click();
           a.remove();
           setTimeout(function () { URL.revokeObjectURL(url); }, 3000);
-          toast('JSON 파일로 내보냈어요');
+          toast('JSON 파일로 내보냈어요 (혈당·혈압 기록 포함)');
         } catch (e3) { toast('내보내기에 실패했어요'); }
         break;
       }
@@ -2134,13 +2962,19 @@ main{padding:4px 16px 0}
 
   /* ---------- JSON 백업 불러오기(복원) ---------- */
   function buildImportCandidate(d) {
-    if (!d || typeof d !== 'object' || !Array.isArray(d.records)) return null;
+    if (!d || typeof d !== 'object' || (!Array.isArray(d.records) && !Array.isArray(d.bpRecords))) return null;
     var settings = normalizeSettings(d.settings);
+    var bpThresholds = normalizeBpSettings(d.bpThresholds);
+    var rawRecs = Array.isArray(d.records) ? d.records : [];
+    var rawBp = Array.isArray(d.bpRecords) ? d.bpRecords : []; /* v3 이전 백업에는 bpRecords가 없음 → 빈 목록으로 복원 */
     if (IS_TEST) {
-      var testRecs = d.records.filter(function (r) {
+      var testRecs = rawRecs.filter(function (r) {
         return r && r.id && r.date && r.time && String(r.profileId) === 'p_test' && typeof r.value !== 'undefined';
       }).map(normalizeRecord);
-      return { profiles: [createTestProfile()], records: testRecs, settings: settings };
+      var testBp = rawBp.filter(function (r) {
+        return r && r.id && r.date && r.time && String(r.profileId) === 'p_test' && typeof r.sys !== 'undefined' && typeof r.dia !== 'undefined';
+      }).map(normalizeBpRecord);
+      return { profiles: [createTestProfile()], records: testRecs, bpRecords: testBp, settings: settings, bpThresholds: bpThresholds };
     }
     var profiles = [];
     var seen = {};
@@ -2154,30 +2988,36 @@ main{padding:4px 16px 0}
     if (!profiles.length) profiles = createDefaultProfiles();
     var ids = {};
     profiles.forEach(function (p) { ids[p.id] = true; });
-    var records = d.records.filter(function (r) {
+    var records = rawRecs.filter(function (r) {
       return r && r.id && r.date && r.time && r.profileId && ids[String(r.profileId)] && typeof r.value !== 'undefined';
     }).map(normalizeRecord);
+    var bpRecords = rawBp.filter(function (r) {
+      return r && r.id && r.date && r.time && r.profileId && ids[String(r.profileId)] && typeof r.sys !== 'undefined' && typeof r.dia !== 'undefined';
+    }).map(normalizeBpRecord);
     if (!profiles.some(function (p) { return p.isAdmin; })) profiles[0].isAdmin = true;
-    return { profiles: profiles, records: records, settings: settings };
+    return { profiles: profiles, records: records, bpRecords: bpRecords, settings: settings, bpThresholds: bpThresholds };
   }
   function applyImportText(text) {
     var data;
     try { data = JSON.parse(String(text || '')); } catch (e) { toast('백업 파일을 읽을 수 없어요. JSON 파일인지 확인해 주세요.'); return; }
     var cand = buildImportCandidate(data);
-    if (!cand) { toast('혈당 수첩 백업 파일이 아니에요.'); return; }
+    if (!cand) { toast('혈당·혈압 수첩 백업 파일이 아니에요.'); return; }
     confirmDialog({
       title: '백업 불러오기 (복원)',
-      message: '지금 기록 <b>' + state.records.length + '건</b>이 백업 파일의 기록 <b>' + cand.records.length + '건</b>(프로필 ' + cand.profiles.length + '개)으로 바뀌어요. 되돌릴 수 없어요.',
+      message: '지금 기록(혈당 <b>' + state.records.length + '건</b> · 혈압 <b>' + state.bpRecords.length + '건</b>)이 백업 파일의 기록(혈당 <b>' + cand.records.length + '건</b> · 혈압 <b>' + cand.bpRecords.length + '건</b>, 프로필 ' + cand.profiles.length + '개)으로 바뀌어요. 되돌릴 수 없어요.',
       okText: '불러오기', cancelText: '취소', danger: true
     }).then(function (ok) {
       if (!ok) return;
       state.profiles = cand.profiles;
       state.records = cand.records;
+      state.bpRecords = cand.bpRecords;
       state.settings = cand.settings;
+      state.bpThresholds = cand.bpThresholds;
       state.ui.selectedPoint = null;
+      state.ui.selectedBpPoint = null;
       if (!IS_TEST && state.activeProfileId && !profileById(state.activeProfileId)) state.activeProfileId = null;
       saveState();
-      toast('백업에서 기록 ' + cand.records.length + '건을 불러왔어요');
+      toast('백업에서 혈당 ' + cand.records.length + '건 · 혈압 ' + cand.bpRecords.length + '건을 불러왔어요');
       renderAll();
     });
   }
@@ -2217,6 +3057,7 @@ main{padding:4px 16px 0}
       if (start > end) { var tmp = start; start = end; end = tmp; }
       state.ui.range = { preset: 'custom', start: start, end: end };
       state.ui.selectedPoint = null;
+      state.ui.selectedBpPoint = null;
       renderActiveTab();
     }
   }
@@ -2241,14 +3082,14 @@ main{padding:4px 16px 0}
     var pw = document.getElementById('profileWrap');
     var bc = document.getElementById('barCaption');
     if (IS_TEST) {
-      document.title = '혈당 수첩 · 테스트 빌드';
+      document.title = '혈당·혈압 수첩 · 테스트 빌드';
       if (bs) bs.textContent = '테스트 빌드 · localStorage';
       if (bp) { bp.textContent = '🧪 테스트 빌드'; bp.title = '테스트 빌드 · 이 브라우저(localStorage)에만 저장돼요'; }
       if (pw) pw.hidden = false;
       if (bc) bc.hidden = false;
     } else {
-      document.title = '혈당 수첩 · 가족 혈당 관리';
-      if (bs) bs.textContent = '우리 가족 혈당 관리';
+      document.title = '혈당·혈압 수첩 · 가족 건강 관리';
+      if (bs) bs.textContent = '우리 가족 혈당·혈압 관리';
       if (bp) { bp.textContent = '이 휴대폰에 저장'; bp.title = '이 휴대폰에만 저장돼요 · 별도 로그인/서버 없음'; }
       /* 정식 빌드: 입력 화면에 프로필 전환 칩을 두지 않는다 */
       if (pw) pw.hidden = true;
@@ -2263,9 +3104,15 @@ main{padding:4px 16px 0}
     var timeEl = document.getElementById('entryTime');
     if (dateEl) dateEl.value = todayStr();
     if (timeEl) timeEl.value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
+    var bpDateEl = document.getElementById('bpDate');
+    var bpTimeEl = document.getElementById('bpTime');
+    if (bpDateEl) bpDateEl.value = todayStr();
+    if (bpTimeEl) bpTimeEl.value = pad2(now.getHours()) + ':' + pad2(now.getMinutes());
 
     var form = document.getElementById('entryForm');
     if (form) form.addEventListener('submit', function (ev) { ev.preventDefault(); saveEntry(); });
+    var bpForm = document.getElementById('bpEntryForm');
+    if (bpForm) bpForm.addEventListener('submit', function (ev) { ev.preventDefault(); saveBpEntry(); });
 
     var navBtns = document.querySelectorAll('.bottom-nav button[data-tab]');
     for (var i = 0; i < navBtns.length; i++) {

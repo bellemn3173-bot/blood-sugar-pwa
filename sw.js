@@ -1,5 +1,5 @@
-/* 혈당 수첩 PWA — 오프라인 캐시 서비스 워커 (v3 · 3탭 로컬 저장 정식 배포용) */
-const CACHE_NAME = 'blood-sugar-pwa-v3';
+/* 혈당·혈압 수첩 PWA — 오프라인 캐시 서비스 워커 (v4 · 3탭 로컬 저장 · 혈당+혈압) */
+const CACHE_NAME = 'blood-sugar-pwa-v4';
 const ASSETS = [
   './',
   './index.html',
